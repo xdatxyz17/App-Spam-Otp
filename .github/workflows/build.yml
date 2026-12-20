@@ -1,0 +1,45 @@
+name: Build IPA iPhone
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Auto Build Unsigned IPA
+        run: |
+          if ls *.xcworkspace 1> /dev/null 2>&1; then
+            TARGET=$(ls *.xcworkspace | head -n 1)
+            FLAG="-workspace"
+          else
+            TARGET=$(ls *.xcodeproj | head -n 1)
+            FLAG="-project"
+          fi
+          
+          SCHEME=$(xcodebuild -list $FLAG "$TARGET" | awk '/Schemes:/{flag=1;next} flag && NF{print $1;exit}')
+          
+          xcodebuild clean build \
+            $FLAG "$TARGET" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY=""
+
+      - name: Dong goi IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -r App-iOS.ipa Payload
+
+      - name: Tai len IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: File-IPA-Cua-Ban
+          path: App-iOS.ipa

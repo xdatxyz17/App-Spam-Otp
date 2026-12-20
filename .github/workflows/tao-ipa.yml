@@ -1,0 +1,17 @@
+name: Tao File IPA
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build App
+        run: |
+          xcodebuild -scheme $(xcodebuild -list | grep -A 1 "Schemes:" | tail -n 1 | xargs) -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+          mkdir Payload
+          cp -r build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -r UngDung.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: File-IPA-Cua-Ban
+          path: UngDung.ipa
